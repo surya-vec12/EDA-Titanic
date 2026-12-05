@@ -1,0 +1,9 @@
+id,scenario,request,as of day,expected,actual,pass
+T1,List books after seed,GET /books,,three books available=copies,,
+T2,Borrow B2 success,POST /loans B2 finch day 3,,201 loan due_day=10,,
+T3,Second borrow of B2 refused,POST /loans B2 sparrow day 4,,409 no copies,,
+T4,Unknown book refused,POST /loans B99,,404 nothing written,,
+T5,Return loan 1,POST /returns 1,,200 returned=true,,
+T6,Double return refused,POST /returns 1,,409 already returned,,
+T7,Overdue on due day,GET /overdue,10,[],,
+T8,Overdue day after due,GET /overdue,11,one item days_overdue=1,,

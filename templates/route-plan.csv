@@ -1,0 +1,7 @@
+method,path,inputs,success status,success body,error cases
+GET,/,none,200,service info,
+GET,/books,q optional,200,list of BookOut,
+GET,/books/{book_id},path book_id,200,BookOut,404 unknown book
+POST,/loans,"body: book_id borrower_alias checkout_day",201,LoanOut,"404 unknown book; 409 no copies; 422 validation"
+POST,/returns,body: loan_id,200,LoanOut,"404 loan not found; 409 already returned"
+GET,/overdue,query as_of_day required,200,list of OverdueItem,422 missing/invalid as_of_day

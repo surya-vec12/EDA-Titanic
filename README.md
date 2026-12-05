@@ -1,62 +1,137 @@
-# Exploratory Data Analysis (EDA) on Titanic
+# Lending Library API
 
-**InternCircle – Data Science & AI | Project 01**
+**CareerSwami · Python & Backend Engineering · Project 1**
 
-## About
-This project uses Python, Pandas and Seaborn to explore the Titanic passenger dataset. It inspects the data, handles missing values, checks duplicates, and compares survival rates by sex, passenger class and age group.
+A local lending API where **availability** and **overdue** status are always *derived* from loan records and never stored.
 
-## Research questions
-1. Did women survive at a higher rate than men?
-2. Did passenger class affect the survival rate?
-3. How did survival rates differ across age groups?
+Three titles, six physical copies, a seven-day loan period counted in project days.
 
-## Project structure
-```text
-titanic-eda-project/
-├── titanic_eda.ipynb
-├── findings_summary.md
-├── requirements.txt
-├── .gitignore
-└── README.md
+---
+
+## What this service does
+
+| Operation        | Endpoint              | Notes                                      |
+|------------------|-----------------------|--------------------------------------------|
+| List / search    | `GET /books`          | Availability calculated on every read      |
+| Get one book     | `GET /books/{id}`     | 404 if missing                             |
+| Borrow           | `POST /loans`         | Refuses when no copies free or book unknown|
+| Return           | `POST /returns`       | Refuses a second return                    |
+| Overdue report   | `GET /overdue`        | Requires `as_of_day` so the rule is testable|
+
+### The four rules this service must get right
+
+1. **Borrowing the second copy of a one-copy book** → refused with 409 while the first is out.  
+2. **"Overdue" is never a stored flag** → computed as `current_day > due_day AND not returned`.  
+3. **Returning a loan twice** → second return refused with 409.  
+4. **Borrowing a book that does not exist** → 404, nothing written.
+
+---
+
+## Quick start (clean machine)
+
+Tested with **Python 3.11+**.  Pin the exact versions below.
+
+```bash
+# 1. Clone / unzip and enter the project
+cd lending-api
+
+# 2. Create and activate a virtual environment
+python3 -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+
+# 3. Install pinned dependencies
+pip install -r requirements.txt
+
+# 4. Seed the three books (creates data/library.db)
+python scripts/seed.py
+
+# 5. Start the API
+uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-## Requirements
-- Python 3.10 or later
-- Jupyter Notebook
-- pandas
-- numpy
-- matplotlib
-- seaborn
+Open the interactive docs: http://127.0.0.1:8000/docs
 
-## Run locally
-1. Install Python 3.10 or later.
-2. Clone or download this repository.
-3. Open a terminal in the project folder.
-4. Create and activate a virtual environment (recommended).
-5. Install the dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
-6. Start Jupyter:
-   ```bash
-   jupyter notebook
-   ```
-7. Open `titanic_eda.ipynb` and choose **Kernel → Restart & Run All**.
+You should be able to borrow a book within ten minutes of cloning.
 
-The notebook loads the Titanic dataset with `sns.load_dataset('titanic')`. An internet connection may be needed the first time the dataset is downloaded.
+---
 
-## Analysis performed
-- Data inspection using `shape`, `head()`, `info()` and `describe()`
-- Missing-value inspection using `isna().sum()`
-- Age imputation using median age grouped by passenger class and sex
-- Embarked imputation using the most common value
-- Removal of the mostly-empty `deck` column, as specified in the project guide
-- Duplicate-row count and data-type inspection
-- Survival-rate aggregation by sex, passenger class and age band
-- Charts and numerical findings
+## Project layout
 
-## Dataset
-The Titanic dataset is loaded from Seaborn's built-in dataset collection. The notebook does not include a separate CSV file.
+```
+lending-api/
+├── README.md                 ← you are here
+├── requirements.txt          ← pinned versions
+├── app/
+│   ├── __init__.py
+│   ├── main.py               ← FastAPI routes
+│   ├── database.py           ← SQLite connection + schema
+│   ├── repository.py         ← all queries; availability & overdue derived here
+│   └── schemas.py            ← Pydantic request/response models
+├── data/
+│   ├── books.csv             ← catalogue source
+│   └── library.db            ← created by seed (git-ignored)
+├── scripts/
+│   └── seed.py               ← creates the three books & six copies
+├── docs/
+│   ├── domain.md             ← domain diagram + derived values
+│   ├── route-plan.md         ← every endpoint before it was written
+│   └── evidence-log.csv      ← expected → actual → conclusion
+├── examples/
+│   └── request-response.md   ← worked curl examples including every refusal
+└── templates/                ← filled starter-kit templates
+    ├── domain.csv
+    ├── route-plan.csv
+    └── test-cases.csv
+```
 
-## Submission note
-Run all notebook cells, check that the outputs and charts are visible, and update `findings_summary.md` with the three numerical findings printed by the notebook before submitting.
+---
+
+## Design decisions (documented for the reviewer)
+
+| Decision | Choice | Reason |
+|----------|--------|--------|
+| Availability | Derived | `copies − active loans`. A stored boolean eventually disagrees with the loans table. |
+| Overdue | Derived | Flag would be stale the next day. Endpoint takes `as_of_day` so it is testable. |
+| Same alias, multiple copies of one title | Allowed | Brief left it open; we document the decision and only enforce the physical copy limit. |
+| Time unit | Project days (integers) | Keeps arithmetic and tests clean. |
+| Framework | FastAPI + SQLite | Free, local, automatic validation & OpenAPI docs. |
+| Error style | Explicit status + readable message | 500 with empty body is treated as a defect. |
+
+Full domain diagram and route plan live in `docs/`.
+
+---
+
+## How to verify the four rules yourself
+
+After seeding and starting the server, walk through `examples/request-response.md`.  
+It contains the exact curl commands and expected status codes for every success and every refusal.
+
+Evidence of those runs is recorded in `docs/evidence-log.csv`.
+
+---
+
+## Optional stretch (not implemented)
+
+- Reservation queue when no copies are free  
+- Loan-history endpoint per alias  
+
+Labelled clearly as stretch if you add them later.
+
+---
+
+## Honesty & AI disclosure
+
+- All borrower aliases and data are fictional.  
+- No public hosting, no real credentials, no paid services.  
+- AI assistance was used to scaffold structure and wording; every query, status code and refusal was checked by running the server and inspecting the database.
+
+---
+
+## Support
+
+If something in the brief or this repository is unclear:
+
+- support@careerswami.com  
+- WhatsApp +91 7383138418  
+
+Include the track name and the email you enrolled with.

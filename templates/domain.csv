@@ -1,0 +1,13 @@
+entity,field,type,stored or derived,notes
+books,id,TEXT PK,stored,Catalogue identifier e.g. B1
+books,title,TEXT,stored,
+books,copies,INTEGER,stored,Physical copy count
+books,available,INTEGER,derived,copies - COUNT(active loans)
+books,on_loan,INTEGER,derived,COUNT(active loans)
+loans,id,INTEGER PK,stored,Auto-increment
+loans,book_id,TEXT FK,stored,
+loans,borrower_alias,TEXT,stored,Fictional alias only
+loans,checkout_day,INTEGER,stored,Project day
+loans,due_day,INTEGER,stored,checkout_day + 7
+loans,returned,INTEGER 0|1,stored,
+loans,is_overdue,BOOLEAN,derived,current_day > due_day AND returned = 0
